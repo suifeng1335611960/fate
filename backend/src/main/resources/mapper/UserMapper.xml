@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fate.match.user.UserMapper">
+    <resultMap id="UserMap" type="com.fate.match.user.User">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="openid" javaType="java.lang.String"/>
+            <arg column="token" javaType="java.lang.String"/>
+            <arg column="nickname" javaType="java.lang.String"/>
+            <arg column="avatar_url" javaType="java.lang.String"/>
+            <arg column="gender" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findByToken" resultMap="UserMap">
+        SELECT id, openid, token, nickname, avatar_url, gender
+        FROM users
+        WHERE token = #{token}
+    </select>
+
+    <select id="findById" resultMap="UserMap">
+        SELECT id, openid, token, nickname, avatar_url, gender
+        FROM users
+        WHERE id = #{id}
+    </select>
+
+    <insert id="upsertMock">
+        INSERT INTO users (openid, token, nickname, avatar_url, gender)
+        VALUES (#{openid}, #{token}, #{nickname}, #{avatarUrl}, #{gender})
+        ON DUPLICATE KEY UPDATE
+            token = VALUES(token),
+            nickname = VALUES(nickname),
+            avatar_url = VALUES(avatar_url),
+            gender = VALUES(gender)
+    </insert>
+</mapper>

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fate.match.profile.ProfileMapper">
+    <resultMap id="ProfileMap" type="com.fate.match.profile.Profile">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="nickname" javaType="java.lang.String"/>
+            <arg column="avatar_url" javaType="java.lang.String"/>
+            <arg column="gender" javaType="java.lang.String"/>
+            <arg column="marital_status" javaType="java.lang.String"/>
+            <arg column="birth_year" javaType="java.lang.Integer"/>
+            <arg column="height_cm" javaType="java.lang.Integer"/>
+            <arg column="weight_kg" javaType="java.lang.Integer"/>
+            <arg column="education" javaType="java.lang.String"/>
+            <arg column="job" javaType="java.lang.String"/>
+            <arg column="hometown" javaType="java.lang.String"/>
+            <arg column="residence" javaType="java.lang.String"/>
+            <arg column="income" javaType="java.lang.String"/>
+            <arg column="car_status" javaType="java.lang.String"/>
+            <arg column="house_status" javaType="java.lang.String"/>
+            <arg column="marriage_plan" javaType="java.lang.String"/>
+            <arg column="hobbies" javaType="java.lang.String"/>
+            <arg column="partner_requirement" javaType="java.lang.String"/>
+            <arg column="self_intro" javaType="java.lang.String"/>
+            <arg column="wechat_no" javaType="java.lang.String"/>
+            <arg column="phone" javaType="java.lang.String"/>
+            <arg column="favorite" javaType="_boolean"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="ProfileColumns">
+        p.id,
+        p.user_id,
+        u.nickname,
+        u.avatar_url,
+        u.gender,
+        p.marital_status,
+        p.birth_year,
+        p.height_cm,
+        p.weight_kg,
+        p.education,
+        p.job,
+        p.hometown,
+        p.residence,
+        p.income,
+        p.car_status,
+        p.house_status,
+        p.marriage_plan,
+        p.hobbies,
+        p.partner_requirement,
+        p.self_intro,
+        p.wechat_no,
+        p.phone,
+        p.created_at
+    </sql>
+
+    <select id="findMine" resultMap="ProfileMap">
+        SELECT <include refid="ProfileColumns"/>, 0 AS favorite
+        FROM profiles p
+        JOIN users u ON u.id = p.user_id
+        WHERE p.user_id = #{userId}
+    </select>
+
+    <select id="findOpposite" resultMap="ProfileMap">
+        SELECT <include refid="ProfileColumns"/>,
+               CASE WHEN f.id IS NULL THEN 0 ELSE 1 END AS favorite
+        FROM profiles p
+        JOIN users u ON u.id = p.user_id
+        LEFT JOIN favorites f ON f.profile_id = p.id AND f.user_id = #{currentUserId}
+        WHERE u.gender = #{targetGender}
+        ORDER BY p.created_at DESC
+    </select>
+
+    <select id="findById" resultMap="ProfileMap">
+        SELECT <include refid="ProfileColumns"/>,
+               CASE WHEN f.id IS NULL THEN 0 ELSE 1 END AS favorite
+        FROM profiles p
+        JOIN users u ON u.id = p.user_id
+        LEFT JOIN favorites f ON f.profile_id = p.id AND f.user_id = #{currentUserId}
+        WHERE p.id = #{profileId}
+    </select>
+
+    <update id="updateUserGender">
+        UPDATE users
+        SET gender = #{gender}
+        WHERE id = #{userId}
+    </update>
+
+    <insert id="save">
+        INSERT INTO profiles (
+            user_id, marital_status, birth_year, height_cm, weight_kg, education, job,
+            hometown, residence, income, car_status, house_status, marriage_plan,
+            hobbies, partner_requirement, self_intro, wechat_no, phone
+        )
+        VALUES (
+            #{userId}, #{profile.maritalStatus}, #{profile.birthYear}, #{profile.heightCm}, #{profile.weightKg},
+            #{profile.education}, #{profile.job}, #{profile.hometown}, #{profile.residence}, #{profile.income},
+            #{profile.carStatus}, #{profile.houseStatus}, #{profile.marriagePlan}, #{profile.hobbies},
+            #{profile.partnerRequirement}, #{profile.selfIntro}, #{profile.wechatNo}, #{profile.phone}
+        )
+        ON DUPLICATE KEY UPDATE
+            marital_status = VALUES(marital_status),
+            birth_year = VALUES(birth_year),
+            height_cm = VALUES(height_cm),
+            weight_kg = VALUES(weight_kg),
+            education = VALUES(education),
+            job = VALUES(job),
+            hometown = VALUES(hometown),
+            residence = VALUES(residence),
+            income = VALUES(income),
+            car_status = VALUES(car_status),
+            house_status = VALUES(house_status),
+            marriage_plan = VALUES(marriage_plan),
+            hobbies = VALUES(hobbies),
+            partner_requirement = VALUES(partner_requirement),
+            self_intro = VALUES(self_intro),
+            wechat_no = VALUES(wechat_no),
+            phone = VALUES(phone)
+    </insert>
+
+    <insert id="addFavorite">
+        INSERT IGNORE INTO favorites (user_id, profile_id)
+        VALUES (#{userId}, #{profileId})
+    </insert>
+
+    <delete id="removeFavorite">
+        DELETE FROM favorites
+        WHERE user_id = #{userId} AND profile_id = #{profileId}
+    </delete>
+</mapper>

@@ -1,0 +1,49 @@
+export type Gender = 'MALE' | 'FEMALE'
+
+export interface Profile {
+  id: number
+  userId: number
+  nickname: string
+  avatarUrl: string
+  gender: Gender
+  maritalStatus: string
+  birthYear: number
+  heightCm: number
+  weightKg: number
+  education: string
+  job: string
+  hometown: string
+  residence: string
+  income: string
+  carStatus: string
+  houseStatus: string
+  marriagePlan: string
+  hobbies: string
+  partnerRequirement: string
+  selfIntro: string
+  wechatNo: string
+  phone: string
+  favorite: boolean
+  createdAt: string
+}
+
+export interface Me {
+  id: number
+  nickname: string
+  avatarUrl: string
+  gender: Gender | null
+  profile: Profile | null
+}
+
+export interface ChatMessage {
+  id: number
+  senderId: number
+  receiverId: number
+  senderNickname: string
+  senderAvatarUrl: string
+  receiverNickname: string
+  receiverAvatarUrl: string
+  content: string
+  createdAt: string
+  readAt: string | null
+}

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fate.match.chat.ChatMapper">
+    <resultMap id="ChatMessageMap" type="com.fate.match.chat.ChatMessage">
+        <constructor>
+            <idArg column="id" javaType="java.lang.Long"/>
+            <arg column="sender_id" javaType="java.lang.Long"/>
+            <arg column="receiver_id" javaType="java.lang.Long"/>
+            <arg column="sender_nickname" javaType="java.lang.String"/>
+            <arg column="sender_avatar_url" javaType="java.lang.String"/>
+            <arg column="receiver_nickname" javaType="java.lang.String"/>
+            <arg column="receiver_avatar_url" javaType="java.lang.String"/>
+            <arg column="content" javaType="java.lang.String"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="read_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="ChatSummaryMap" type="com.fate.match.chat.ChatSummary">
+        <constructor>
+            <arg column="target_user_id" javaType="java.lang.Long"/>
+            <arg column="nickname" javaType="java.lang.String"/>
+            <arg column="avatar_url" javaType="java.lang.String"/>
+            <arg column="last_content" javaType="java.lang.String"/>
+            <arg column="last_time" javaType="java.time.LocalDateTime"/>
+            <arg column="unread_count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="ChatMessageColumns">
+        m.id,
+        m.sender_id,
+        m.receiver_id,
+        sender.nickname AS sender_nickname,
+        sender.avatar_url AS sender_avatar_url,
+        receiver.nickname AS receiver_nickname,
+        receiver.avatar_url AS receiver_avatar_url,
+        m.content,
+        m.created_at,
+        m.read_at
+    </sql>
+
+    <insert id="create" parameterType="com.fate.match.chat.ChatMessageInsert"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO chat_messages (sender_id, receiver_id, content)
+        VALUES (#{senderId}, #{receiverId}, #{content})
+    </insert>
+
+    <select id="findById" resultMap="ChatMessageMap">
+        SELECT <include refid="ChatMessageColumns"/>
+        FROM chat_messages m
+        JOIN users sender ON sender.id = m.sender_id
+        JOIN users receiver ON receiver.id = m.receiver_id
+        WHERE m.id = #{id}
+    </select>
+
+    <select id="messages" resultMap="ChatMessageMap">
+        SELECT <include refid="ChatMessageColumns"/>
+        FROM chat_messages m
+        JOIN users sender ON sender.id = m.sender_id
+        JOIN users receiver ON receiver.id = m.receiver_id
+        WHERE (m.sender_id = #{currentUserId} AND m.receiver_id = #{targetUserId})
+           OR (m.sender_id = #{targetUserId} AND m.receiver_id = #{currentUserId})
+        ORDER BY m.created_at ASC
+    </select>
+
+    <select id="chats" resultMap="ChatSummaryMap">
+        SELECT other_user.id AS target_user_id,
+               other_user.nickname,
+               other_user.avatar_url,
+               last_message.content AS last_content,
+               last_message.created_at AS last_time,
+               SUM(CASE WHEN m.receiver_id = #{currentUserId} AND m.read_at IS NULL THEN 1 ELSE 0 END) AS unread_count
+        FROM chat_messages m
+        JOIN (
+            SELECT CASE WHEN sender_id = #{currentUserId} THEN receiver_id ELSE sender_id END AS target_user_id,
+                   MAX(id) AS last_id
+            FROM chat_messages
+            WHERE sender_id = #{currentUserId} OR receiver_id = #{currentUserId}
+            GROUP BY target_user_id
+        ) pairs ON pairs.target_user_id = CASE WHEN m.sender_id = #{currentUserId} THEN m.receiver_id ELSE m.sender_id END
+        JOIN chat_messages last_message ON last_message.id = pairs.last_id
+        JOIN users other_user ON other_user.id = pairs.target_user_id
+        WHERE m.sender_id = #{currentUserId} OR m.receiver_id = #{currentUserId}
+        GROUP BY other_user.id, other_user.nickname, other_user.avatar_url, last_message.content, last_message.created_at
+        ORDER BY last_message.created_at DESC
+    </select>
+
+    <update id="markRead">
+        UPDATE chat_messages
+        SET read_at = NOW()
+        WHERE receiver_id = #{readerId}
+          AND sender_id = #{senderId}
+          AND read_at IS NULL
+    </update>
+</mapper>
