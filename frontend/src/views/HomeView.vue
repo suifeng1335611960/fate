@@ -7,6 +7,7 @@ import type { Me, Profile } from '../types/domain'
 const current = ref<Me | null>(null)
 const items = ref<Profile[]>([])
 const error = ref('')
+const publicHost = location.hostname.endsWith('ngrok-free.dev') || location.hostname.endsWith('nat100.top')
 
 onMounted(load)
 
@@ -33,29 +34,14 @@ function label(profile: Profile) {
 
 <template>
   <main class="phone-page with-tab">
-    <header class="wechat-title">
-      <button class="close">×</button>
-      <div>
-        <strong>首页</strong>
-        <span>top.99nine.online</span>
-      </div>
-      <button class="dots">•••</button>
-    </header>
-
     <section class="hero-logo">
-      <div class="moon-logo">
-        <span>缘</span>
-      </div>
-      <div>
-        <h1>千里姻缘一线牵</h1>
-        <p>真诚资料 · 异性推荐 · 实时私聊</p>
-      </div>
-      <button class="mini-switch" @click="toggleGender">
+      <img src="/couple-hands-logo.svg" alt="" />
+      <button v-if="!publicHost" class="mini-switch" @click="toggleGender">
         {{ current?.gender === 'MALE' ? '男生视角' : '女生视角' }}
       </button>
     </section>
 
-    <p v-if="error" class="notice">{{ error }}，请先去发布页面完善资料。</p>
+    <p v-if="error" class="notice">{{ error }}</p>
 
     <section class="profile-list">
       <RouterLink v-for="profile in items" :key="profile.id" class="profile-card" :to="`/profiles/${profile.id}`">

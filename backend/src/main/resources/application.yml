@@ -3,7 +3,7 @@ server:
 
 spring:
   datasource:
-    url: jdbc:mysql://127.0.0.1:3306/fate_match?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
+    url: jdbc:mysql://127.0.0.1:3306/fate?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&createDatabaseIfNotExist=true
     username: admin
     password: admin123
   flyway:
@@ -17,6 +17,19 @@ app:
     allowed-origins:
       - http://localhost:5173
       - http://127.0.0.1:5173
+      - http://192.168.43.24:5173
+      - https://sloshed-unreveling-rosette.ngrok-free.dev
+      - http://gaoxiaof.nat100.top
+      - https://gaoxiaof.nat100.top
+  upload:
+    dir: uploads
+  wechat:
+    app-id: ${WECHAT_APP_ID:wx43a4ccea0865c692}
+    secret: ${WECHAT_APP_SECRET:028b4da547bf6b14ddabd84e6d280750}
+    token: ${WECHAT_TOKEN:a6dd9fcaeac81941246}
+    aes-key: ${WECHAT_AES_KEY:}
+    public-base-url: ${WECHAT_PUBLIC_BASE_URL:https://gaoxiaof.nat100.top}
+    frontend-base-url: ${WECHAT_FRONTEND_BASE_URL:${FRONTEND_BASE_URL:https://gaoxiaof.nat100.top}}
 
 mybatis:
   mapper-locations: classpath:/mapper/*.xml

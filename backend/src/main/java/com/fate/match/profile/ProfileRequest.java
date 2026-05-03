@@ -1,5 +1,7 @@
 package com.fate.match.profile;
 
+import java.util.List;
+
 public record ProfileRequest(
         String gender,
         String maritalStatus,
@@ -18,6 +20,7 @@ public record ProfileRequest(
         String partnerRequirement,
         String selfIntro,
         String wechatNo,
-        String phone
+        String phone,
+        List<String> photoUrls
 ) {
 }

@@ -4,52 +4,61 @@ import com.fate.match.auth.CurrentUser;
 import com.fate.match.common.ApiException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 @RestController
 @RequestMapping("/api")
 public class ProfileController {
     private final CurrentUser currentUser;
     private final ProfileMapper profiles;
+    private final ProfilePhotoMapper photos;
 
-    public ProfileController(CurrentUser currentUser, ProfileMapper profiles) {
+    public ProfileController(CurrentUser currentUser, ProfileMapper profiles, ProfilePhotoMapper photos) {
         this.currentUser = currentUser;
         this.profiles = profiles;
+        this.photos = photos;
     }
 
     @GetMapping("/me")
     public MeResponse me(HttpServletRequest request) {
         var user = currentUser.require(request);
-        return new MeResponse(user.id(), user.nickname(), user.avatarUrl(), user.gender(), profiles.findMine(user.id()).orElse(null));
+        var profile = profiles.findMine(user.id()).map(this::withPhotos).orElse(null);
+        return new MeResponse(user.id(), user.nickname(), user.avatarUrl(), user.gender(), profile);
     }
 
     @PutMapping("/me/profile")
+    @Transactional
     public Map<String, String> saveProfile(HttpServletRequest request, @RequestBody ProfileRequest body) {
         var user = currentUser.require(request);
         validate(body);
         profiles.updateUserGender(user.id(), body.gender());
         profiles.save(user.id(), body);
+        var saved = profiles.findMine(user.id()).orElseThrow();
+        photos.deleteByProfileId(saved.id());
+        List<String> photoUrls = cleanPhotos(body.photoUrls());
+        if (!photoUrls.isEmpty()) {
+            photos.insertBatch(saved.id(), photoUrls);
+        }
         return Map.of("message", "保存成功");
     }
 
     @GetMapping("/profiles")
-    public List<Profile> list(HttpServletRequest request) {
+    public List<ProfileResponse> list(HttpServletRequest request) {
         var user = currentUser.require(request);
-        if (user.gender() == null || user.gender().isBlank()) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "请先发布资料并选择性别");
-        }
-        String targetGender = "MALE".equals(user.gender()) ? "FEMALE" : "MALE";
-        return profiles.findOpposite(user.id(), targetGender);
+        String targetGender = "FEMALE".equals(user.gender()) ? "MALE" : "FEMALE";
+        return profiles.findOpposite(user.id(), targetGender).stream().map(this::withPhotos).toList();
     }
 
     @GetMapping("/profiles/{id}")
-    public Profile detail(HttpServletRequest request, @PathVariable Long id) {
+    public ProfileResponse detail(HttpServletRequest request, @PathVariable Long id) {
         var user = currentUser.require(request);
-        return profiles.findById(id, user.id())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "资料不存在"));
+        return withPhotos(profiles.findById(id, user.id())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "资料不存在")));
     }
 
     @PostMapping("/favorites/{profileId}")
@@ -64,6 +73,18 @@ public class ProfileController {
         var user = currentUser.require(request);
         profiles.removeFavorite(user.id(), profileId);
         return Map.of("message", "已取消收藏");
+    }
+
+    @GetMapping("/favorites/mine")
+    public List<FavoriteSummary> myFavorites(HttpServletRequest request) {
+        var user = currentUser.require(request);
+        return profiles.myFavorites(user.id());
+    }
+
+    @GetMapping("/favorites/favorited-me")
+    public List<FavoriteSummary> favoritedMe(HttpServletRequest request) {
+        var user = currentUser.require(request);
+        return profiles.favoritedMe(user.id());
     }
 
     private void validate(ProfileRequest body) {
@@ -81,6 +102,22 @@ public class ProfileController {
         }
     }
 
-    public record MeResponse(Long id, String nickname, String avatarUrl, String gender, Profile profile) {
+    private ProfileResponse withPhotos(Profile profile) {
+        return ProfileResponse.from(profile, photos.findByProfileId(profile.id()));
+    }
+
+    private List<String> cleanPhotos(List<String> photoUrls) {
+        if (photoUrls == null) {
+            return List.of();
+        }
+        return photoUrls.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(url -> !url.isBlank())
+                .limit(9)
+                .toList();
+    }
+
+    public record MeResponse(Long id, String nickname, String avatarUrl, String gender, ProfileResponse profile) {
     }
 }

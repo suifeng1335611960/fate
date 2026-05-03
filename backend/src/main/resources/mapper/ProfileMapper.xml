@@ -32,6 +32,22 @@
         </constructor>
     </resultMap>
 
+    <resultMap id="FavoriteSummaryMap" type="com.fate.match.profile.FavoriteSummary">
+        <constructor>
+            <idArg column="favorite_id" javaType="java.lang.Long"/>
+            <arg column="profile_id" javaType="java.lang.Long"/>
+            <arg column="user_id" javaType="java.lang.Long"/>
+            <arg column="nickname" javaType="java.lang.String"/>
+            <arg column="avatar_url" javaType="java.lang.String"/>
+            <arg column="gender" javaType="java.lang.String"/>
+            <arg column="birth_year" javaType="java.lang.Integer"/>
+            <arg column="hometown" javaType="java.lang.String"/>
+            <arg column="residence" javaType="java.lang.String"/>
+            <arg column="job" javaType="java.lang.String"/>
+            <arg column="favorite_time" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
     <sql id="ProfileColumns">
         p.id,
         p.user_id,
@@ -72,7 +88,7 @@
         JOIN users u ON u.id = p.user_id
         LEFT JOIN favorites f ON f.profile_id = p.id AND f.user_id = #{currentUserId}
         WHERE u.gender = #{targetGender}
-        ORDER BY p.created_at DESC
+        ORDER BY p.created_at DESC, p.id DESC
     </select>
 
     <select id="findById" resultMap="ProfileMap">
@@ -131,4 +147,43 @@
         DELETE FROM favorites
         WHERE user_id = #{userId} AND profile_id = #{profileId}
     </delete>
+
+    <select id="myFavorites" resultMap="FavoriteSummaryMap">
+        SELECT f.id AS favorite_id,
+               p.id AS profile_id,
+               u.id AS user_id,
+               u.nickname,
+               u.avatar_url,
+               u.gender,
+               p.birth_year,
+               p.hometown,
+               p.residence,
+               p.job,
+               f.created_at AS favorite_time
+        FROM favorites f
+        JOIN profiles p ON p.id = f.profile_id
+        JOIN users u ON u.id = p.user_id
+        WHERE f.user_id = #{userId}
+        ORDER BY f.created_at DESC, f.id DESC
+    </select>
+
+    <select id="favoritedMe" resultMap="FavoriteSummaryMap">
+        SELECT f.id AS favorite_id,
+               collector_profile.id AS profile_id,
+               collector.id AS user_id,
+               collector.nickname,
+               collector.avatar_url,
+               collector.gender,
+               collector_profile.birth_year,
+               collector_profile.hometown,
+               collector_profile.residence,
+               collector_profile.job,
+               f.created_at AS favorite_time
+        FROM profiles my_profile
+        JOIN favorites f ON f.profile_id = my_profile.id
+        JOIN users collector ON collector.id = f.user_id
+        JOIN profiles collector_profile ON collector_profile.user_id = collector.id
+        WHERE my_profile.user_id = #{userId}
+        ORDER BY f.created_at DESC, f.id DESC
+    </select>
 </mapper>

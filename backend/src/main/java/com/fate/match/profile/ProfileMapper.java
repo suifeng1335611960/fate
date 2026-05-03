@@ -21,4 +21,8 @@ public interface ProfileMapper {
     void addFavorite(@Param("userId") Long userId, @Param("profileId") Long profileId);
 
     void removeFavorite(@Param("userId") Long userId, @Param("profileId") Long profileId);
+
+    List<FavoriteSummary> myFavorites(@Param("userId") Long userId);
+
+    List<FavoriteSummary> favoritedMe(@Param("userId") Long userId);
 }

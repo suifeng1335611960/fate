@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fate.match.profile.ProfilePhotoMapper">
+    <select id="findByProfileId" resultType="java.lang.String">
+        SELECT photo_url
+        FROM profile_photos
+        WHERE profile_id = #{profileId}
+        ORDER BY display_order ASC, id ASC
+    </select>
+
+    <delete id="deleteByProfileId">
+        DELETE FROM profile_photos
+        WHERE profile_id = #{profileId}
+    </delete>
+
+    <insert id="insertBatch">
+        INSERT INTO profile_photos (profile_id, photo_url, display_order)
+        VALUES
+        <foreach collection="photoUrls" item="photoUrl" index="index" separator=",">
+            (#{profileId}, #{photoUrl}, #{index})
+        </foreach>
+    </insert>
+</mapper>

@@ -8,6 +8,7 @@ public record ChatSummary(
         String avatarUrl,
         String lastContent,
         LocalDateTime lastTime,
+        int messageCount,
         int unreadCount
 ) {
 }

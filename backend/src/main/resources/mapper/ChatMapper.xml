@@ -25,6 +25,7 @@
             <arg column="avatar_url" javaType="java.lang.String"/>
             <arg column="last_content" javaType="java.lang.String"/>
             <arg column="last_time" javaType="java.time.LocalDateTime"/>
+            <arg column="message_count" javaType="_int"/>
             <arg column="unread_count" javaType="_int"/>
         </constructor>
     </resultMap>
@@ -72,6 +73,7 @@
                other_user.avatar_url,
                last_message.content AS last_content,
                last_message.created_at AS last_time,
+               COUNT(*) AS message_count,
                SUM(CASE WHEN m.receiver_id = #{currentUserId} AND m.read_at IS NULL THEN 1 ELSE 0 END) AS unread_count
         FROM chat_messages m
         JOIN (

@@ -53,12 +53,6 @@ async function scrollBottom() {
 
 <template>
   <main class="phone-page chat-page">
-    <header class="wechat-title">
-      <button class="back" @click="router.back()">‹</button>
-      <div><strong>私聊</strong><span>top.99nine.online</span></div>
-      <button class="dots">•••</button>
-    </header>
-
     <section ref="scroller" class="chat-body">
       <p class="chat-rule">千里姻缘一线牵！真诚沟通，违规封禁。</p>
       <article v-for="msg in list" :key="msg.id" class="bubble-row" :class="{ mine: msg.senderId === current?.id }">

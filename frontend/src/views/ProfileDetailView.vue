@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { favorite, profile } from '../api/client'
+import { assetUrl, favorite, profile } from '../api/client'
 import type { Profile } from '../types/domain'
 
 const route = useRoute()
@@ -31,11 +31,6 @@ async function toggleFavorite() {
 
 <template>
   <main class="phone-page detail-page" v-if="item">
-    <header class="wechat-title">
-      <button class="back" @click="router.back()">‹</button>
-      <div><strong>{{ item.gender === 'FEMALE' ? '女生' : '男生' }}，{{ age(item) }}岁</strong><span>top.99nine.online</span></div>
-      <button class="dots">•••</button>
-    </header>
     <button class="return" @click="router.push('/')">返回首页</button>
 
     <section class="detail-profile">
@@ -52,12 +47,15 @@ async function toggleFavorite() {
       <p><b>学历:</b>{{ item.education }}</p>
       <p><b>职业:</b>{{ item.job }}</p>
       <p><b>月收入:</b>{{ item.income }}</p>
-      <p><b>汽车情况:</b>{{ item.carStatus }}</p>
+      <p><b>车子情况:</b>{{ item.carStatus }}</p>
       <p><b>房子情况:</b>{{ item.houseStatus }}</p>
       <p><b>期望结婚时间:</b>{{ item.marriagePlan }}</p>
       <p><b>兴趣爱好:</b>{{ item.hobbies }}</p>
       <p><b>择偶要求:</b>{{ item.partnerRequirement }}</p>
       <p><b>自我介绍:</b>{{ item.selfIntro }}</p>
+      <div v-if="item.photoUrls.length" class="detail-photo-list">
+        <img v-for="url in item.photoUrls" :key="url" :src="assetUrl(url)" alt="" />
+      </div>
     </section>
 
     <div class="detail-actions">

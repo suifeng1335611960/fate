@@ -25,6 +25,7 @@ export interface Profile {
   phone: string
   favorite: boolean
   createdAt: string
+  photoUrls: string[]
 }
 
 export interface Me {
@@ -46,4 +47,28 @@ export interface ChatMessage {
   content: string
   createdAt: string
   readAt: string | null
+}
+
+export interface ChatSummary {
+  targetUserId: number
+  nickname: string
+  avatarUrl: string
+  lastContent: string
+  lastTime: string
+  messageCount: number
+  unreadCount: number
+}
+
+export interface FavoriteSummary {
+  favoriteId: number
+  profileId: number
+  userId: number
+  nickname: string
+  avatarUrl: string
+  gender: Gender
+  birthYear: number | null
+  hometown: string | null
+  residence: string | null
+  job: string | null
+  favoriteTime: string
 }

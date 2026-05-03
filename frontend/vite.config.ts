@@ -5,10 +5,19 @@ export default defineConfig({
   plugins: [vue()],
   server: {
     port: 5173,
+    allowedHosts: ['sloshed-unreveling-rosette.ngrok-free.dev', 'gaoxiaof.nat100.top'],
     proxy: {
-      '/api': 'http://127.0.0.1:8080',
+      '/api': {
+        target: 'http://192.168.43.24:8080',
+        changeOrigin: true
+      },
+      '/uploads': {
+        target: 'http://192.168.43.24:8080',
+        changeOrigin: true
+      },
       '/ws': {
-        target: 'ws://127.0.0.1:8080',
+        target: 'http://192.168.43.24:8080',
+        changeOrigin: true,
         ws: true
       }
     }

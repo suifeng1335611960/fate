@@ -16,4 +16,10 @@ public interface UserMapper {
                     @Param("avatarUrl") String avatarUrl,
                     @Param("gender") String gender,
                     @Param("token") String token);
+
+    void upsertWechat(@Param("openid") String openid,
+                      @Param("unionid") String unionid,
+                      @Param("nickname") String nickname,
+                      @Param("avatarUrl") String avatarUrl,
+                      @Param("token") String token);
 }

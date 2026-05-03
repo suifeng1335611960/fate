@@ -7,6 +7,7 @@
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="openid" javaType="java.lang.String"/>
+            <arg column="unionid" javaType="java.lang.String"/>
             <arg column="token" javaType="java.lang.String"/>
             <arg column="nickname" javaType="java.lang.String"/>
             <arg column="avatar_url" javaType="java.lang.String"/>
@@ -15,13 +16,13 @@
     </resultMap>
 
     <select id="findByToken" resultMap="UserMap">
-        SELECT id, openid, token, nickname, avatar_url, gender
+        SELECT id, openid, unionid, token, nickname, avatar_url, gender
         FROM users
         WHERE token = #{token}
     </select>
 
     <select id="findById" resultMap="UserMap">
-        SELECT id, openid, token, nickname, avatar_url, gender
+        SELECT id, openid, unionid, token, nickname, avatar_url, gender
         FROM users
         WHERE id = #{id}
     </select>
@@ -34,5 +35,16 @@
             nickname = VALUES(nickname),
             avatar_url = VALUES(avatar_url),
             gender = VALUES(gender)
+    </insert>
+
+    <insert id="upsertWechat">
+        INSERT INTO users (openid, unionid, token, nickname, avatar_url, gender)
+        VALUES (#{openid}, #{unionid}, #{token}, #{nickname}, #{avatarUrl}, NULL)
+        ON DUPLICATE KEY UPDATE
+            openid = VALUES(openid),
+            unionid = COALESCE(VALUES(unionid), unionid),
+            token = VALUES(token),
+            nickname = VALUES(nickname),
+            avatar_url = VALUES(avatar_url)
     </insert>
 </mapper>

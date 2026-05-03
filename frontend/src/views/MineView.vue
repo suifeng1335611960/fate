@@ -12,12 +12,6 @@ onMounted(async () => {
 
 <template>
   <main class="phone-page with-tab">
-    <header class="wechat-title">
-      <button class="close">×</button>
-      <div><strong>我的</strong><span>top.99nine.online</span></div>
-      <button class="dots">•••</button>
-    </header>
-
     <section class="mine-head" v-if="current">
       <img :src="current.avatarUrl" alt="" />
       <div>
@@ -27,10 +21,10 @@ onMounted(async () => {
     </section>
 
     <section class="mine-menu">
-      <RouterLink to="/publish">&gt;我的发布(刷新资料，排名靠前)</RouterLink>
-      <a>&gt;我的收藏</a>
-      <a>&gt;我被收藏</a>
-      <a>&gt;我的私信</a>
+      <RouterLink to="/mine/publish">&gt;我的发布</RouterLink>
+      <RouterLink to="/mine/favorites">&gt;我的收藏</RouterLink>
+      <RouterLink to="/mine/favorited">&gt;我被收藏</RouterLink>
+      <RouterLink to="/mine/messages">&gt;我的私信</RouterLink>
       <a>&gt;在线客服</a>
     </section>
 
