@@ -33,6 +33,7 @@ export interface Me {
   nickname: string
   avatarUrl: string
   gender: Gender | null
+  wechatProfileReady: boolean
   profile: Profile | null
 }
 

@@ -24,6 +24,8 @@ function formatTime(value: string) {
 
 <template>
   <main class="phone-page">
+    <button class="page-home-link" type="button" @click="router.back()">返回上一页</button>
+
     <section class="message-list">
       <article v-for="item in items" :key="item.targetUserId" class="message-item" @click="router.push(`/chat/${item.targetUserId}`)">
         <img :src="item.avatarUrl" alt="" />

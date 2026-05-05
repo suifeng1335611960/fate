@@ -1,29 +1,27 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { me, profiles, switchMock } from '../api/client'
+import { me, profiles } from '../api/client'
 import type { Me, Profile } from '../types/domain'
 
 const current = ref<Me | null>(null)
 const items = ref<Profile[]>([])
 const error = ref('')
-const publicHost = location.hostname.endsWith('ngrok-free.dev') || location.hostname.endsWith('nat100.top')
+const loaded = ref(false)
 
 onMounted(load)
 
 async function load() {
   error.value = ''
+  loaded.value = false
   try {
     current.value = await me()
     items.value = await profiles()
   } catch (err) {
     error.value = err instanceof Error ? err.message : '加载失败'
+  } finally {
+    loaded.value = true
   }
-}
-
-async function toggleGender() {
-  await switchMock(current.value?.gender === 'MALE' ? 'FEMALE' : 'MALE')
-  await load()
 }
 
 function label(profile: Profile) {
@@ -34,37 +32,35 @@ function label(profile: Profile) {
 
 <template>
   <main class="phone-page with-tab">
-    <section class="hero-logo">
-      <img src="/couple-hands-logo.svg" alt="" />
-      <button v-if="!publicHost" class="mini-switch" @click="toggleGender">
-        {{ current?.gender === 'MALE' ? '男生视角' : '女生视角' }}
-      </button>
-    </section>
+    <template v-if="loaded">
+      <section class="hero-logo">
+        <img src="/couple-park-hero.png" alt="" />
+      </section>
 
-    <p v-if="error" class="notice">{{ error }}</p>
+      <p v-if="error" class="notice">{{ error }}</p>
 
-    <section class="profile-list">
-      <RouterLink v-for="profile in items" :key="profile.id" class="profile-card" :to="`/profiles/${profile.id}`">
-        <img :src="profile.avatarUrl" alt="" />
-        <div>
-          <p class="summary">{{ label(profile) }}</p>
-          <p class="tags">
-            <span>{{ profile.education }}</span>
-            <span>{{ profile.maritalStatus }}</span>
-            <span>{{ profile.houseStatus }}</span>
-            <span>{{ profile.carStatus }}</span>
-            <span>{{ profile.marriagePlan }}</span>
-          </p>
-          <b v-if="profile.favorite">我已收藏</b>
-        </div>
-      </RouterLink>
-      <div v-if="!items.length && !error" class="empty">暂无匹配资料</div>
-    </section>
+      <section class="profile-list">
+        <RouterLink v-for="profile in items" :key="profile.id" class="profile-card" :to="`/profiles/${profile.id}`">
+          <img :src="profile.avatarUrl" alt="" />
+          <div>
+            <p class="summary">{{ label(profile) }}</p>
+            <p class="tags">
+              <span>{{ profile.education }}</span>
+              <span>{{ profile.maritalStatus }}</span>
+              <span>{{ profile.houseStatus }}</span>
+              <span>{{ profile.carStatus }}</span>
+              <span>{{ profile.marriagePlan }}</span>
+            </p>
+            <b v-if="profile.favorite" class="home-favorite-mark">我已收藏</b>
+          </div>
+        </RouterLink>
+      </section>
 
-    <nav class="tabbar">
-      <RouterLink class="active" to="/"><span>⌂</span>首页</RouterLink>
-      <RouterLink to="/publish"><span>＋</span>发布</RouterLink>
-      <RouterLink to="/mine"><span>○</span>我的</RouterLink>
-    </nav>
+      <nav class="tabbar">
+        <RouterLink class="active" to="/"><span class="tab-icon home-icon">⌂</span><b>首页</b></RouterLink>
+        <RouterLink to="/publish"><span class="tab-icon publish-icon">＋</span><b>发布</b></RouterLink>
+        <RouterLink to="/mine"><span class="tab-icon mine-icon"></span><b>我的</b></RouterLink>
+      </nav>
+    </template>
   </main>
 </template>

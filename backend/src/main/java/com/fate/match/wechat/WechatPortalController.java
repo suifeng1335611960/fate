@@ -49,11 +49,11 @@ public class WechatPortalController {
 
     private String replyText(WxMpXmlMessage message) {
         if ("event".equals(message.getMsgType()) && "subscribe".equalsIgnoreCase(message.getEvent())) {
-            return "欢迎关注千里姻缘，请点击公众号文章链接进入相亲资料页面。";
+            return "欢迎关注上海相亲，请点击下方入口链接进入相亲资料页面";
         }
         if ("text".equals(message.getMsgType())) {
-            return "已收到你的消息：" + message.getContent() + "\n请点击公众号文章链接进入相亲资料页面。";
+            return "点击下方入口链接进入相亲资料页面";
         }
-        return "已收到你的消息，请点击公众号文章链接进入相亲资料页面。";
+        return "点击下方入口链接进入相亲资料页面";
     }
 }

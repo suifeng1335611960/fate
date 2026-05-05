@@ -7,44 +7,46 @@
         <constructor>
             <idArg column="id" javaType="java.lang.Long"/>
             <arg column="openid" javaType="java.lang.String"/>
-            <arg column="unionid" javaType="java.lang.String"/>
             <arg column="token" javaType="java.lang.String"/>
             <arg column="nickname" javaType="java.lang.String"/>
             <arg column="avatar_url" javaType="java.lang.String"/>
             <arg column="gender" javaType="java.lang.String"/>
+            <arg column="wechat_profile_ready" javaType="java.lang.Boolean"/>
         </constructor>
     </resultMap>
 
     <select id="findByToken" resultMap="UserMap">
-        SELECT id, openid, unionid, token, nickname, avatar_url, gender
+        SELECT id, openid, token, nickname, avatar_url, gender, wechat_profile_ready
         FROM users
         WHERE token = #{token}
     </select>
 
     <select id="findById" resultMap="UserMap">
-        SELECT id, openid, unionid, token, nickname, avatar_url, gender
+        SELECT id, openid, token, nickname, avatar_url, gender, wechat_profile_ready
         FROM users
         WHERE id = #{id}
     </select>
 
-    <insert id="upsertMock">
-        INSERT INTO users (openid, token, nickname, avatar_url, gender)
-        VALUES (#{openid}, #{token}, #{nickname}, #{avatarUrl}, #{gender})
+    <select id="findByOpenid" resultMap="UserMap">
+        SELECT id, openid, token, nickname, avatar_url, gender, wechat_profile_ready
+        FROM users
+        WHERE openid = #{openid}
+    </select>
+
+    <insert id="upsertWechatBase">
+        INSERT INTO users (openid, token, nickname, avatar_url, gender, wechat_profile_ready)
+        VALUES (#{openid}, #{token}, #{nickname}, #{avatarUrl}, NULL, FALSE)
+        ON DUPLICATE KEY UPDATE
+            token = VALUES(token)
+    </insert>
+
+    <insert id="upsertWechatUserinfo">
+        INSERT INTO users (openid, token, nickname, avatar_url, gender, wechat_profile_ready)
+        VALUES (#{openid}, #{token}, #{nickname}, #{avatarUrl}, NULL, TRUE)
         ON DUPLICATE KEY UPDATE
             token = VALUES(token),
             nickname = VALUES(nickname),
             avatar_url = VALUES(avatar_url),
-            gender = VALUES(gender)
-    </insert>
-
-    <insert id="upsertWechat">
-        INSERT INTO users (openid, unionid, token, nickname, avatar_url, gender)
-        VALUES (#{openid}, #{unionid}, #{token}, #{nickname}, #{avatarUrl}, NULL)
-        ON DUPLICATE KEY UPDATE
-            openid = VALUES(openid),
-            unionid = COALESCE(VALUES(unionid), unionid),
-            token = VALUES(token),
-            nickname = VALUES(nickname),
-            avatar_url = VALUES(avatar_url)
+            wechat_profile_ready = TRUE
     </insert>
 </mapper>

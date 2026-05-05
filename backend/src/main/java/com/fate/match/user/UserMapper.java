@@ -11,15 +11,15 @@ public interface UserMapper {
 
     Optional<User> findById(@Param("id") Long id);
 
-    void upsertMock(@Param("openid") String openid,
-                    @Param("nickname") String nickname,
-                    @Param("avatarUrl") String avatarUrl,
-                    @Param("gender") String gender,
-                    @Param("token") String token);
+    Optional<User> findByOpenid(@Param("openid") String openid);
 
-    void upsertWechat(@Param("openid") String openid,
-                      @Param("unionid") String unionid,
-                      @Param("nickname") String nickname,
-                      @Param("avatarUrl") String avatarUrl,
-                      @Param("token") String token);
+    void upsertWechatBase(@Param("openid") String openid,
+                          @Param("nickname") String nickname,
+                          @Param("avatarUrl") String avatarUrl,
+                          @Param("token") String token);
+
+    void upsertWechatUserinfo(@Param("openid") String openid,
+                              @Param("nickname") String nickname,
+                              @Param("avatarUrl") String avatarUrl,
+                              @Param("token") String token);
 }

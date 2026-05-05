@@ -1,22 +1,44 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { me } from '../api/client'
+import { cachedWechatProfile, ensureWechatProfileReady, me } from '../api/client'
 import type { Me } from '../types/domain'
 
 const current = ref<Me | null>(null)
+const cachedProfile = cachedWechatProfile()
+if (cachedProfile) {
+  current.value = {
+    id: 0,
+    nickname: cachedProfile.nickname,
+    avatarUrl: cachedProfile.avatarUrl,
+    gender: null,
+    wechatProfileReady: true,
+    profile: null
+  }
+}
+
 onMounted(async () => {
-  current.value = await me()
+  if (cachedProfile) return
+
+  await ensureWechatProfileReady()
+  const latest = await me()
+  current.value = {
+    ...latest,
+    nickname: cachedProfile?.nickname || latest.nickname,
+    avatarUrl: cachedProfile?.avatarUrl || latest.avatarUrl
+  }
 })
 </script>
 
 <template>
   <main class="phone-page with-tab">
+    <RouterLink class="page-home-link" to="/">返回首页</RouterLink>
+
     <section class="mine-head" v-if="current">
       <img :src="current.avatarUrl" alt="" />
       <div>
         <p>昵称：{{ current.nickname }}</p>
-        <p>ID：{{ current.id }}</p>
+        <p v-if="current.id">ID：{{ current.id }}</p>
       </div>
     </section>
 
@@ -29,9 +51,9 @@ onMounted(async () => {
     </section>
 
     <nav class="tabbar">
-      <RouterLink to="/"><span>⌂</span>首页</RouterLink>
-      <RouterLink to="/publish"><span>＋</span>发布</RouterLink>
-      <RouterLink class="active" to="/mine"><span>○</span>我的</RouterLink>
+      <RouterLink to="/"><span class="tab-icon home-icon">⌂</span><b>首页</b></RouterLink>
+      <RouterLink to="/publish"><span class="tab-icon publish-icon">＋</span><b>发布</b></RouterLink>
+      <RouterLink class="active" to="/mine"><span class="tab-icon mine-icon"></span><b>我的</b></RouterLink>
     </nav>
   </main>
 </template>

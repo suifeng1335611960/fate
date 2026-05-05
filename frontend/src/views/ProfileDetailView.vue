@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { assetUrl, favorite, profile } from '../api/client'
-import type { Profile } from '../types/domain'
+import { assetUrl, ensureWechatProfileReady, favorite, me, profile } from '../api/client'
+import type { Me, Profile } from '../types/domain'
 
 const route = useRoute()
 const router = useRouter()
 const item = ref<Profile | null>(null)
+const current = ref<Me | null>(null)
 
 onMounted(async () => {
+  await ensureWechatProfileReady()
+  current.value = await me()
   item.value = await profile(route.params.id as string)
 })
 
@@ -27,11 +30,24 @@ async function toggleFavorite() {
   await favorite(item.value.id, !item.value.favorite)
   item.value.favorite = !item.value.favorite
 }
+
+async function startChat() {
+  if (!item.value) return
+  if (!current.value) {
+    current.value = await me()
+  }
+  if (!current.value.profile) {
+    window.alert('请先完善个人资料，谢谢。')
+    router.push('/publish')
+    return
+  }
+  router.push(`/chat/${item.value.userId}`)
+}
 </script>
 
 <template>
   <main class="phone-page detail-page" v-if="item">
-    <button class="return" @click="router.push('/')">返回首页</button>
+    <button class="page-home-link" type="button" @click="router.back()">返回上一页</button>
 
     <section class="detail-profile">
       <img :src="item.avatarUrl" alt="" />
@@ -59,7 +75,7 @@ async function toggleFavorite() {
     </section>
 
     <div class="detail-actions">
-      <button @click="router.push(`/chat/${item.userId}`)">私聊</button>
+      <button @click="startChat">私聊</button>
       <button @click="toggleFavorite">{{ item.favorite ? '已收藏' : '收藏' }}</button>
     </div>
   </main>

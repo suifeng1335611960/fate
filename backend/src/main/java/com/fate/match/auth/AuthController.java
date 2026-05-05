@@ -1,14 +1,12 @@
 package com.fate.match.auth;
 
 import com.fate.match.config.WechatProperties;
-import com.fate.match.user.User;
 import com.fate.match.user.UserMapper;
 import me.chanjar.weixin.common.api.WxConsts;
 import me.chanjar.weixin.common.bean.WxOAuth2UserInfo;
 import me.chanjar.weixin.common.bean.oauth2.WxOAuth2AccessToken;
 import me.chanjar.weixin.common.error.WxErrorException;
 import me.chanjar.weixin.mp.api.WxMpService;
-import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.view.RedirectView;
 
@@ -28,28 +26,30 @@ public class AuthController {
         this.wechatProperties = wechatProperties;
     }
 
-    @PostMapping("/mock-login")
-    public LoginResponse mockLogin(@RequestBody MockLoginRequest request) {
-        String openid = request.openid() == null || request.openid().isBlank()
-                ? "mock-" + UUID.randomUUID()
-                : request.openid();
-        String nickname = defaultText(request.nickname(), "MALE".equals(request.gender()) ? "随风" : "祈愿熊");
-        String avatar = defaultText(request.avatarUrl(), "https://api.dicebear.com/8.x/thumbs/svg?seed=" + nickname);
-        String token = UUID.randomUUID().toString();
-        users.upsertMock(openid, nickname, avatar, request.gender(), token);
-        User user = users.findByToken(token).orElseThrow();
-        return LoginResponse.from(user);
-    }
-
     @GetMapping("/wechat/start")
     public RedirectView wechatStart() {
-        return new RedirectView(buildWechatAuthorizeUrl());
+        return new RedirectView(buildWechatBaseAuthorizeUrl());
+    }
+
+    @GetMapping("/wechat/entry")
+    public RedirectView wechatEntry() {
+        return new RedirectView(buildWechatBaseAuthorizeUrl());
+    }
+
+    @GetMapping("/wechat/userinfo/start")
+    public RedirectView wechatUserinfoStart() {
+        return new RedirectView(buildWechatUserinfoAuthorizeUrl());
+    }
+
+    @GetMapping("/wechat/oauth-config")
+    public WechatOAuthConfig wechatOAuthConfig() {
+        return new WechatOAuthConfig(wechatProperties.getAppId());
     }
 
     @GetMapping("/wechat/debug-url")
     public WechatAuthDebug wechatDebugUrl() {
         String publicBaseUrl = normalizeBaseUrl(wechatProperties.getPublicBaseUrl(), "app.wechat.public-base-url");
-        String callbackUrl = buildCallbackUrl();
+        String callbackUrl = buildUserinfoCallbackUrl();
         return new WechatAuthDebug(
                 wechatProperties.getAppId(),
                 publicBaseUrl,
@@ -58,41 +58,64 @@ public class AuthController {
                 callbackDomain(callbackUrl),
                 WxConsts.OAuth2Scope.SNSAPI_USERINFO,
                 "wechat_login",
-                buildWechatAuthorizeUrl()
+                buildWechatUserinfoAuthorizeUrl()
         );
     }
 
     @GetMapping("/wechat/callback")
-    public RedirectView wechatCallback(@RequestParam String code) throws WxErrorException {
+    public WechatLoginResponse wechatBaseCallback(@RequestParam String code) throws WxErrorException {
+        WxOAuth2AccessToken accessToken = wxMpService.getOAuth2Service().getAccessToken(code);
+        return loginByOpenid(defaultText(accessToken.getOpenId(), "wechat-" + UUID.randomUUID()));
+    }
+
+    @GetMapping("/wechat/userinfo/callback")
+    public WechatLoginResponse wechatCallback(@RequestParam String code) throws WxErrorException {
         WxOAuth2AccessToken accessToken = wxMpService.getOAuth2Service().getAccessToken(code);
         WxOAuth2UserInfo userInfo = wxMpService.getOAuth2Service().getUserInfo(accessToken, "zh_CN");
 
         String openid = defaultText(userInfo.getOpenid(), accessToken.getOpenId());
-        String unionid = blankToNull(userInfo.getUnionId());
         String nickname = defaultText(userInfo.getNickname(), "微信用户");
-        String avatar = defaultText(userInfo.getHeadImgUrl(), "https://api.dicebear.com/8.x/thumbs/svg?seed=" + openid);
+        String avatar = defaultText(userInfo.getHeadImgUrl(), defaultAvatar(openid));
         String token = UUID.randomUUID().toString();
-        users.upsertWechat(openid, unionid, nickname, avatar, token);
+        users.upsertWechatUserinfo(openid, nickname, avatar, token);
 
-        String frontendUrl = normalizeBaseUrl(wechatProperties.getFrontendBaseUrl(), "app.wechat.frontend-base-url");
-        String redirectUrl = UriComponentsBuilder.fromUriString(frontendUrl)
-                .queryParam("token", token)
-                .build()
-                .toUriString();
-        return new RedirectView(redirectUrl);
+        return new WechatLoginResponse(token, nickname, avatar);
     }
 
-    private String buildWechatAuthorizeUrl() {
+    private WechatLoginResponse loginByOpenid(String openid) {
+        String token = UUID.randomUUID().toString();
+        users.upsertWechatBase(openid, "微信用户", defaultAvatar(openid), token);
+        return new WechatLoginResponse(token, null, null);
+    }
+
+    private String buildWechatBaseAuthorizeUrl() {
         return wxMpService.getOAuth2Service().buildAuthorizationUrl(
-                buildCallbackUrl(),
+                buildBaseCallbackUrl(),
+                WxConsts.OAuth2Scope.SNSAPI_BASE,
+                "wechat_base"
+        );
+    }
+
+    private String buildWechatUserinfoAuthorizeUrl() {
+        return wxMpService.getOAuth2Service().buildAuthorizationUrl(
+                buildUserinfoCallbackUrl(),
                 WxConsts.OAuth2Scope.SNSAPI_USERINFO,
                 "wechat_login"
         );
     }
 
-    private String buildCallbackUrl() {
+    private String buildBaseCallbackUrl() {
         return normalizeBaseUrl(wechatProperties.getPublicBaseUrl(), "app.wechat.public-base-url")
                 + "/api/auth/wechat/callback";
+    }
+
+    private String buildUserinfoCallbackUrl() {
+        return normalizeBaseUrl(wechatProperties.getPublicBaseUrl(), "app.wechat.public-base-url")
+                + "/api/auth/wechat/userinfo/callback";
+    }
+
+    private String defaultAvatar(String openid) {
+        return "https://api.dicebear.com/8.x/thumbs/svg?seed=" + openid;
     }
 
     private String normalizeBaseUrl(String value, String name) {
@@ -110,22 +133,6 @@ public class AuthController {
         return value == null || value.isBlank() ? fallback : value;
     }
 
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value;
-    }
-
-    public record MockLoginRequest(String openid, String nickname, String avatarUrl, String gender) {
-        public MockLoginRequest {
-            gender = "MALE".equals(gender) ? "MALE" : "FEMALE";
-        }
-    }
-
-    public record LoginResponse(Long id, String token, String nickname, String avatarUrl, String gender) {
-        static LoginResponse from(User user) {
-            return new LoginResponse(user.id(), user.token(), user.nickname(), user.avatarUrl(), user.gender());
-        }
-    }
-
     public record WechatAuthDebug(
             String appId,
             String publicBaseUrl,
@@ -136,5 +143,11 @@ public class AuthController {
             String state,
             String authorizeUrl
     ) {
+    }
+
+    public record WechatOAuthConfig(String appId) {
+    }
+
+    public record WechatLoginResponse(String token, String nickname, String avatarUrl) {
     }
 }

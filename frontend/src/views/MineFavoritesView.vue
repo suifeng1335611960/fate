@@ -22,6 +22,8 @@ function formatTime(value: string) {
 
 <template>
   <main class="phone-page">
+    <button class="page-home-link" type="button" @click="router.back()">返回上一页</button>
+
     <section class="favorite-list">
       <article v-for="item in items" :key="item.favoriteId" class="favorite-item" @click="router.push(`/profiles/${item.profileId}`)">
         <img :src="item.avatarUrl" alt="" />

@@ -28,7 +28,7 @@ public class ProfileController {
     public MeResponse me(HttpServletRequest request) {
         var user = currentUser.require(request);
         var profile = profiles.findMine(user.id()).map(this::withPhotos).orElse(null);
-        return new MeResponse(user.id(), user.nickname(), user.avatarUrl(), user.gender(), profile);
+        return new MeResponse(user.id(), user.nickname(), user.avatarUrl(), user.gender(), user.wechatProfileReady(), profile);
     }
 
     @PutMapping("/me/profile")
@@ -91,6 +91,17 @@ public class ProfileController {
         if (!"MALE".equals(body.gender()) && !"FEMALE".equals(body.gender())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "请选择性别");
         }
+        requireText(body.maritalStatus(), "请选择婚姻状况");
+        requireText(body.education(), "请选择学历");
+        requireText(body.job(), "请填写职业");
+        requireText(body.hometown(), "请填写家乡地");
+        requireText(body.residence(), "请填写工作地");
+        requireText(body.income(), "请填写月收入");
+        requireText(body.carStatus(), "请选择车子情况");
+        requireText(body.houseStatus(), "请选择房子情况");
+        requireText(body.marriagePlan(), "请选择期望结婚时间");
+        requireText(body.wechatNo(), "请填写微信号");
+        requireText(body.phone(), "请填写手机号");
         if (body.birthYear() == null || body.birthYear() < 1950 || body.birthYear() > 2008) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "请填写正确出生年份");
         }
@@ -99,6 +110,12 @@ public class ProfileController {
         }
         if (body.weightKg() == null || body.weightKg() < 30 || body.weightKg() > 180) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "请填写正确体重");
+        }
+    }
+
+    private void requireText(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, message);
         }
     }
 
@@ -118,6 +135,6 @@ public class ProfileController {
                 .toList();
     }
 
-    public record MeResponse(Long id, String nickname, String avatarUrl, String gender, ProfileResponse profile) {
+    public record MeResponse(Long id, String nickname, String avatarUrl, String gender, Boolean wechatProfileReady, ProfileResponse profile) {
     }
 }
